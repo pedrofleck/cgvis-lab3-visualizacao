@@ -32,8 +32,8 @@ BASE_DIR = Path(__file__).resolve().parent
 PASTA_DADOS = BASE_DIR / "data"
 
 # Arquivos de saída e cache (apague o CSV de cache caso altere filtros ou anos)
-ARQUIVO_SAIDA = BASE_DIR / "vis-consultas-poa-heatmap.svg"
-ARQUIVO_CACHE = BASE_DIR / "dados_top14_outros_poa.csv"
+ARQUIVO_SAIDA = BASE_DIR / "heatmap-consultas-poa.svg"
+ARQUIVO_CACHE = BASE_DIR / "dados_conjugados.csv"
 
 # Período analisado (2026 foi excluído por conter apenas dados parciais)
 ANOS = list(range(2017, 2026))
@@ -131,7 +131,7 @@ def carregar_ou_agregar_dados(
         with caminho_csv.open("r", encoding="utf-8", errors="replace") as f:
             cabecalho = f.readline().rstrip("\r\n").split(";")
             idx_esp = cabecalho.index("especialidademae")
-            idx_mun = cabecalho.index("municipio_residencia")
+            idx_mun = cabecalho.index("municipio_executante")
 
             for linha in f:
                 colunas = linha.rstrip("\r\n").split(";")
