@@ -237,7 +237,7 @@ def gerar_heatmap(
     plt.rcParams.update(
         {
             "svg.fonttype": "none",  # Mantém textos como texto vetorial editável no SVG
-            "font.family": "DejaVu Sans",
+            "font.family": "Inter",
             "figure.facecolor": "#ffffff",
             "axes.facecolor": "#ffffff",
             "text.color": "#111827",
@@ -269,11 +269,8 @@ def gerar_heatmap(
 
     # Eixo X no topo com destaque para anos de eventos críticos (2020 e 2024)
     ax_heat.set_xticks(np.arange(n_colunas))
-    rotulos_x = [
-        "2020*" if ano == 2020 else ("2024**" if ano == 2024 else str(ano))
-        for ano in anos_yoy
-    ]
-    ax_heat.set_xticklabels(rotulos_x, fontsize=9.5)
+    rotulos_x = [str(ano) for ano in anos_yoy]
+    ax_heat.set_xticklabels(rotulos_x, fontsize=10)
     ax_heat.xaxis.tick_top()
     for lbl, ano in zip(ax_heat.get_xticklabels(), anos_yoy):
         if ano in (2020, 2024):
@@ -286,7 +283,7 @@ def gerar_heatmap(
         for i, sp in enumerate(nomes)
     ]
     ax_heat.set_yticks(np.arange(n_linhas))
-    ax_heat.set_yticklabels(rotulos_y, fontsize=9.5, color="#111827")
+    ax_heat.set_yticklabels(rotulos_y, fontsize=11, color="#111827")
     ax_heat.get_yticklabels()[-1].set_fontweight("bold")
     ax_heat.get_yticklabels()[-1].set_color("#475569")
     ax_heat.set_ylim(n_linhas - 0.5, -0.5)
@@ -306,7 +303,7 @@ def gerar_heatmap(
                     textos_celulas[i][j],
                     ha="center",
                     va="center",
-                    fontsize=8.6,
+                    fontsize=9.0,
                     fontweight="bold" if abs(val) >= 25.0 else "normal",
                     color=cor_texto,
                 )
@@ -323,7 +320,9 @@ def gerar_heatmap(
     ax_heat.axhline(n_linhas - 1.5, color="#64748b", linewidth=1.4, zorder=4)
 
     # Moldura tracejada destacando os anos de choque (2020 = col 2, 2024 = col 6)
-    for col_idx in (anos_yoy.index(2020), anos_yoy.index(2024)):
+    col_2020 = anos_yoy.index(2020)
+    col_2024 = anos_yoy.index(2024)
+    for col_idx in (col_2020, col_2024):
         rect = mpatches.Rectangle(
             (col_idx - 0.5, -0.5),
             1.0,
@@ -336,6 +335,28 @@ def gerar_heatmap(
         )
         ax_heat.add_patch(rect)
 
+    ax_heat.text(
+        col_2020,
+        n_linhas - 0.5 + 0.18,
+        "Início Pandemia\n de Covid-19",
+        ha="center",
+        va="top",
+        fontsize=9.0,
+        color="#374151",
+        linespacing=1.15,
+        clip_on=False,
+    )
+    ax_heat.text(
+        col_2024,
+        n_linhas - 0.5 + 0.18,
+        "Enchentes RS",
+        ha="center",
+        va="top",
+        fontsize=9.0,
+        color="#374151",
+        clip_on=False,
+    )
+
     # Painel direito: barras horizontais de volume total (2017–2025)
     posicoes_y = np.arange(n_linhas)
     volumes = [totais[sp] for sp in nomes]
@@ -343,71 +364,83 @@ def gerar_heatmap(
         COR_OUTROS if sp == "OUTROS" else CORES_BARRAS[i % len(CORES_BARRAS)]
         for i, sp in enumerate(nomes)
     ]
+    volumes_principais = [v for sp, v in zip(nomes, volumes) if sp != "OUTROS"]
+    limite_x = (max(volumes_principais) if volumes_principais else max(volumes)) * 1.24
+
     ax_bar.barh(posicoes_y, volumes, height=0.68, color=cores, alpha=0.86, edgecolor="none")
     ax_bar.axhline(n_linhas - 1.5, color="#cbd5e1", linewidth=1.1, zorder=2)
     ax_bar.set_ylim(n_linhas - 0.5, -0.5)
-    ax_bar.set_xlim(0, max(volumes) * 1.24)
+    ax_bar.set_xlim(0, limite_x)
     ax_bar.set_yticks([])
     ax_bar.xaxis.tick_top()
-    ax_bar.xaxis.set_major_locator(mticker.FixedLocator([0, 300000, 600000]))
+    ax_bar.xaxis.set_major_locator(mticker.FixedLocator([100000, 200000, 300000]))
     ax_bar.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: formatar_milhares(v)))
     ax_bar.tick_params(axis="x", labelsize=8.5)
     ax_bar.grid(axis="x", color="#e5e7eb", linestyle="-", alpha=0.7)
     for spine in ["right", "bottom", "left"]:
         ax_bar.spines[spine].set_visible(False)
 
-    for i, vol in enumerate(volumes):
-        ax_bar.text(
-            vol + max(volumes) * 0.025,
-            i,
-            formatar_milhares(vol),
-            va="center",
-            ha="left",
-            fontsize=8.5,
-            color="#374151",
-            fontweight="bold" if (i < 2 or nomes[i] == "OUTROS") else "normal",
-        )
-    ax_bar.set_title("Volume total (17–25)", fontsize=9.5, fontweight="bold", pad=22, loc="left")
+    for i, (sp, vol) in enumerate(zip(nomes, volumes)):
+        if sp == "OUTROS" and vol > limite_x:
+            ax_bar.text(
+                limite_x * 0.97,
+                i,
+                formatar_milhares(vol),
+                va="center",
+                ha="right",
+                fontsize=9.0,
+                color="#111827",
+                fontweight="bold",
+            )
+        else:
+            ax_bar.text(
+                vol + limite_x * 0.025,
+                i,
+                formatar_milhares(vol),
+                va="center",
+                ha="left",
+                fontsize=9.0,
+                color="#374151",
+                fontweight="bold" if i < 2 else "normal",
+            )
+    ax_bar.set_title("Volume total (2017 a 2025)", fontsize=10, fontweight="bold", pad=22, loc="left")
 
-    # Barra de legenda de cores (colorbar) abaixo do heatmap
+    fig.subplots_adjust(left=0.19, right=0.97, top=0.85, bottom=0.17)
+
+    # Barra de legenda de cores (colorbar) alinhada à largura inteira do heatmap
     sm = mpl.cm.ScalarMappable(cmap=cmap, norm=norm)
     sm.set_array([])
-    cax = fig.add_axes([0.19, 0.075, 0.34, 0.020])
+    pos_heat = ax_heat.get_position()
+    cax = fig.add_axes([pos_heat.x0, 0.10, pos_heat.width, 0.020])
     cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
     cbar.set_ticks([-50, -25, 0, 25, 50])
     cbar.set_ticklabels(["≤ -50%", "-25%", "0%", "+25%", "≥ +50%"])
     cbar.ax.tick_params(labelsize=8.2)
     cbar.set_label(
-        "Variação percentual em relação ao ano anterior (YoY)",
-        fontsize=8.5,
+        "Variação percentual em relação ao ano anterior",
+        fontsize=9,
         color="#374151",
     )
 
-    # Título, subtítulo e nota de rodapé
+    # Título e subtítulo centralizados sobre toda a figura
     fig.suptitle(
-        "Variação Ano a Ano (% YoY) das Solicitações de Consultas em Porto Alegre (Top 14 + Outros)",
-        fontsize=13.5,
+        "Variação Ano a Ano das Solicitações de Consultas com Especialidades em Porto Alegre",
+        fontsize=14,
         fontweight="bold",
-        x=0.04,
-        ha="left",
+        x=0.5,
+        ha="center",
         y=0.975,
     )
     fig.text(
-        0.04,
+        0.5,
         0.925,
-        "Azul = crescimento vs. ano anterior; Vermelho = queda. Exclui Insumos Estratégicos (dispensação em farmácias) e 2026 (ano parcial).",
-        fontsize=9.3,
+        "Variação percentual anual por especialidade (2018–2025) e volume acumulado de solicitações, com destaque aos" \
+        " impactos de 2020 e 2024 (2017–2025) — GERCON/RS",
+        fontsize=10,
         color="#4b5563",
-    )
-    fig.text(
-        0.56,
-        0.068,
-        "— : pré-entrada (< 5% do pico)  |  2020*: Pandemia   2024**: Enchentes RS  |  GERCON / RS (2017–2025)",
-        fontsize=8.0,
-        color="#6b7280",
+        ha="center",
     )
 
-    fig.subplots_adjust(left=0.19, right=0.97, top=0.84, bottom=0.14)
     fig.savefig(arquivo_saida, format="svg", bbox_inches="tight", facecolor="#ffffff")
     plt.close(fig)
 
